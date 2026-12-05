@@ -12,6 +12,11 @@
       <!-- 標題列 -->
       <header class="card-header">
         <h1 id="app-title" class="app-title">待辦清單</h1>
+        <!-- 深淺色切換按鈕：圖示與文字由 app.js 依目前主題填入 -->
+        <button id="theme-toggle" class="theme-toggle" type="button">
+          <span class="theme-toggle-icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle-label">深色模式</span>
+        </button>
       </header>
 
       <!-- 新增待辦事項的表單 -->
@@ -26,6 +31,13 @@
         >
         <button type="submit" class="add-button">新增</button>
       </form>
+
+      <!-- 篩選按鈕 -->
+      <div class="filter-group" role="group" aria-label="篩選待辦事項">
+        <button type="button" class="filter-button is-active" data-filter="all" aria-pressed="true">全部</button>
+        <button type="button" class="filter-button" data-filter="active" aria-pressed="false">未完成</button>
+        <button type="button" class="filter-button" data-filter="completed" aria-pressed="false">已完成</button>
+      </div>
 
       <!-- 待辦清單與空清單提示 -->
       <ul id="todo-list" class="todo-list"></ul>
