@@ -52,6 +52,14 @@
       <!-- 底部統計 -->
       <footer class="card-footer">
         <span id="remaining-count" class="remaining-count" aria-live="polite">未完成：0 項</span>
+        <!-- 一次刪除所有已完成項目；沒有已完成項目時由 app.js 設為停用 -->
+        <button
+          id="clear-completed-button"
+          class="clear-completed-button"
+          type="button"
+          aria-label="清除已完成：目前沒有已完成的待辦事項"
+          disabled
+        >清除已完成</button>
       </footer>
     </section>
   </main>
