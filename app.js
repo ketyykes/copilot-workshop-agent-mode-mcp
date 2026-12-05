@@ -18,6 +18,9 @@ const STORAGE_KEY = 'todo-app.todos';
 /** @type {string} localStorage 中存放「使用者手動選擇的主題」的鍵名 */
 const THEME_KEY = 'todo-app.theme';
 
+/** @type {string} localStorage 中存放「目前篩選條件」的鍵名 */
+const FILTER_KEY = 'todo-app.filter';
+
 /** @type {Record<FilterType, string>} 各篩選條件下清單為空時的提示文字 */
 const EMPTY_MESSAGES = {
   all: '還沒有任何待辦事項，新增一個吧！',
@@ -98,6 +101,33 @@ const saveTodos = (items) => {
   }
 };
 
+/** @type {(value: unknown) => value is FilterType} 檢查是否為合法的篩選條件 */
+const isFilterType = (value) => {
+  return value === 'all' || value === 'active' || value === 'completed';
+};
+
+/** @type {() => FilterType} 讀取上次選擇的篩選條件；沒有資料或不是合法值時回退成「全部」 */
+const loadFilter = () => {
+  try {
+    const stored = localStorage.getItem(FILTER_KEY);
+    if (isFilterType(stored)) {
+      return stored;
+    }
+    return 'all';
+  } catch (error) {
+    return 'all';
+  }
+};
+
+/** @type {(filter: FilterType) => void} 記住目前的篩選條件 */
+const saveFilter = (filter) => {
+  try {
+    localStorage.setItem(FILTER_KEY, filter);
+  } catch (error) {
+    console.warn('儲存篩選條件失敗：', error);
+  }
+};
+
 // ==========================================================
 // 狀態
 // ==========================================================
@@ -105,8 +135,8 @@ const saveTodos = (items) => {
 /** @type {Todo[]} 目前的待辦清單 */
 let todos = loadTodos();
 
-/** @type {FilterType} 目前的篩選條件 */
-let currentFilter = 'all';
+/** @type {FilterType} 目前的篩選條件（重新整理後沿用上次的選擇） */
+let currentFilter = loadFilter();
 
 /** @type {() => string} 產生不重複的 id（不依賴 crypto，離線開啟 file:// 也能用） */
 const createId = () => {
@@ -235,14 +265,10 @@ const deleteTodo = (id) => {
   commit();
 };
 
-/** @type {(value: unknown) => value is FilterType} 檢查是否為合法的篩選條件 */
-const isFilterType = (value) => {
-  return value === 'all' || value === 'active' || value === 'completed';
-};
-
-/** @type {(filter: FilterType) => void} 切換篩選條件（只影響畫面，不改資料） */
+/** @type {(filter: FilterType) => void} 切換篩選條件（只影響畫面，不改資料），並記住這次的選擇 */
 const setFilter = (filter) => {
   currentFilter = filter;
+  saveFilter(filter);
   render();
 };
 
