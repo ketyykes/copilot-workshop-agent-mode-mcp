@@ -43,6 +43,12 @@
       <ul id="todo-list" class="todo-list"></ul>
       <p id="empty-state" class="empty-state" hidden>還沒有任何待辦事項，新增一個吧！</p>
 
+      <!-- 項目被篩選條件隱藏時的提示：讓使用者知道資料還在，不是被刪除 -->
+      <div id="filter-notice" class="filter-notice" role="status" hidden>
+        <span id="filter-notice-text" class="filter-notice-text"></span>
+        <button id="show-all-button" class="show-all-button" type="button">顯示全部</button>
+      </div>
+
       <!-- 底部統計 -->
       <footer class="card-footer">
         <span id="remaining-count" class="remaining-count" aria-live="polite">未完成：0 項</span>

@@ -28,6 +28,13 @@ const EMPTY_MESSAGES = {
   completed: '目前沒有已完成的事項',
 };
 
+/** @type {Record<FilterType, string>} 篩選條件在畫面上的名稱 */
+const FILTER_LABELS = {
+  all: '全部',
+  active: '未完成',
+  completed: '已完成',
+};
+
 /** @type {Record<Theme, { icon: string, label: string, ariaLabel: string }>} 按鈕在各主題下的顯示內容（顯示的是「按下去會切換成什麼」） */
 const THEME_TOGGLE_CONTENT = {
   light: { icon: '🌙', label: '深色模式', ariaLabel: '切換為深色模式' },
@@ -45,6 +52,12 @@ const themeToggleIcon = themeToggle.querySelector('.theme-toggle-icon');
 const themeToggleLabel = themeToggle.querySelector('.theme-toggle-label');
 /** @type {NodeListOf<HTMLButtonElement>} */
 const filterButtons = document.querySelectorAll('.filter-button');
+/** @type {HTMLDivElement} */
+const filterNotice = document.getElementById('filter-notice');
+/** @type {HTMLSpanElement} */
+const filterNoticeText = document.getElementById('filter-notice-text');
+/** @type {HTMLButtonElement} */
+const showAllButton = document.getElementById('show-all-button');
 
 /** @type {HTMLFormElement} */
 const todoForm = document.getElementById('todo-form');
@@ -138,6 +151,9 @@ let todos = loadTodos();
 /** @type {FilterType} 目前的篩選條件（重新整理後沿用上次的選擇） */
 let currentFilter = loadFilter();
 
+/** @type {string | null} 剛剛有項目因勾選狀態改變而被篩選隱藏時的說明文字；沒有則為 null */
+let hiddenItemNotice = null;
+
 /** @type {() => string} 產生不重複的 id（不依賴 crypto，離線開啟 file:// 也能用） */
 const createId = () => {
   const timePart = Date.now().toString(36);
@@ -203,6 +219,29 @@ const renderFilterButtons = () => {
   });
 };
 
+/** @type {(visibleCount: number) => void} 顯示「項目被篩選隱藏、不是被刪除」的提示 */
+const renderFilterNotice = (visibleCount) => {
+  const hiddenCount = todos.length - visibleCount;
+
+  /** @type {string | null} */
+  let message = null;
+  if (hiddenItemNotice !== null) {
+    // 剛剛勾選／取消勾選的項目不再符合目前篩選條件
+    message = hiddenItemNotice;
+  } else if (visibleCount === 0 && hiddenCount > 0) {
+    // 篩選結果是空的，但其實還有其他項目
+    message = `另有 ${hiddenCount} 項被「${FILTER_LABELS[currentFilter]}」篩選條件隱藏，資料並沒有被刪除。`;
+  }
+
+  if (message === null) {
+    filterNotice.hidden = true;
+    filterNoticeText.textContent = '';
+    return;
+  }
+  filterNoticeText.textContent = message;
+  filterNotice.hidden = false;
+};
+
 /** @type {() => void} 依目前狀態重新繪製整個清單 */
 const render = () => {
   const visibleTodos = getVisibleTodos(todos, currentFilter);
@@ -220,6 +259,8 @@ const render = () => {
     emptyState.textContent = EMPTY_MESSAGES[currentFilter];
   }
   emptyState.hidden = visibleTodos.length > 0;
+
+  renderFilterNotice(visibleTodos.length);
 
   // 未完成數量永遠以「全部資料」計算，不受篩選影響
   const remaining = todos.filter((todo) => !todo.completed).length;
@@ -245,29 +286,52 @@ const addTodo = (text) => {
     return;
   }
   todos.push({ id: createId(), text: trimmed, completed: false });
+  hiddenItemNotice = null;
   commit();
 };
 
-/** @type {(id: string) => void} 切換某一筆的完成狀態 */
+/** @type {(todo: Todo) => string} 組出「某項目被目前篩選條件隱藏」的說明文字 */
+const buildHiddenItemNotice = (todo) => {
+  let newStatus = '未完成';
+  if (todo.completed) {
+    newStatus = '已完成';
+  }
+  return `「${todo.text}」已改為${newStatus}，因此被「${FILTER_LABELS[currentFilter]}」篩選條件隱藏，並沒有被刪除。`;
+};
+
+/** @type {(id: string) => void} 切換某一筆的完成狀態；若因此不符合目前篩選條件，提示使用者它只是被隱藏 */
 const toggleTodo = (id) => {
+  /** @type {Todo | null} */
+  let toggledTodo = null;
   todos = todos.map((todo) => {
     if (todo.id !== id) {
       return todo;
     }
-    return { ...todo, completed: !todo.completed };
+    toggledTodo = { ...todo, completed: !todo.completed };
+    return toggledTodo;
   });
+
+  hiddenItemNotice = null;
+  if (toggledTodo !== null) {
+    const isStillVisible = getVisibleTodos([toggledTodo], currentFilter).length > 0;
+    if (!isStillVisible) {
+      hiddenItemNotice = buildHiddenItemNotice(toggledTodo);
+    }
+  }
   commit();
 };
 
 /** @type {(id: string) => void} 刪除某一筆待辦 */
 const deleteTodo = (id) => {
   todos = todos.filter((todo) => todo.id !== id);
+  hiddenItemNotice = null;
   commit();
 };
 
 /** @type {(filter: FilterType) => void} 切換篩選條件（只影響畫面，不改資料），並記住這次的選擇 */
 const setFilter = (filter) => {
   currentFilter = filter;
+  hiddenItemNotice = null;
   saveFilter(filter);
   render();
 };
@@ -388,6 +452,11 @@ filterButtons.forEach((button) => {
       setFilter(filter);
     }
   });
+});
+
+// 提示區的「顯示全部」按鈕：切回全部，讓使用者確認資料還在
+showAllButton.addEventListener('click', () => {
+  setFilter('all');
 });
 
 // 深淺色切換按鈕
