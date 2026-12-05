@@ -58,6 +58,8 @@ const filterNotice = document.getElementById('filter-notice');
 const filterNoticeText = document.getElementById('filter-notice-text');
 /** @type {HTMLButtonElement} */
 const showAllButton = document.getElementById('show-all-button');
+/** @type {HTMLButtonElement} */
+const clearCompletedButton = document.getElementById('clear-completed-button');
 
 /** @type {HTMLFormElement} */
 const todoForm = document.getElementById('todo-form');
@@ -242,6 +244,16 @@ const renderFilterNotice = (visibleCount) => {
   filterNotice.hidden = false;
 };
 
+/** @type {(completedCount: number) => void} 依已完成數量更新「清除已完成」按鈕的停用狀態與 aria-label */
+const renderClearCompletedButton = (completedCount) => {
+  clearCompletedButton.disabled = completedCount === 0;
+  if (completedCount === 0) {
+    clearCompletedButton.setAttribute('aria-label', '清除已完成：目前沒有已完成的待辦事項');
+  } else {
+    clearCompletedButton.setAttribute('aria-label', `清除已完成：刪除全部 ${completedCount} 項已完成的待辦事項`);
+  }
+};
+
 /** @type {() => void} 依目前狀態重新繪製整個清單 */
 const render = () => {
   const visibleTodos = getVisibleTodos(todos, currentFilter);
@@ -267,6 +279,7 @@ const render = () => {
   remainingCount.textContent = `未完成：${remaining} 項`;
 
   renderFilterButtons();
+  renderClearCompletedButton(todos.length - remaining);
 };
 
 /** @type {() => void} 儲存並重新繪製 */
@@ -324,6 +337,23 @@ const toggleTodo = (id) => {
 /** @type {(id: string) => void} 刪除某一筆待辦 */
 const deleteTodo = (id) => {
   todos = todos.filter((todo) => todo.id !== id);
+  hiddenItemNotice = null;
+  commit();
+};
+
+/** @type {() => void} 一次刪除所有已完成的項目；不可逆，所以先跳出確認對話框 */
+const clearCompleted = () => {
+  const completedCount = todos.filter((todo) => todo.completed).length;
+  if (completedCount === 0) {
+    return;
+  }
+
+  const isConfirmed = window.confirm(`確定要刪除全部 ${completedCount} 項已完成的待辦事項嗎？這個動作無法復原。`);
+  if (!isConfirmed) {
+    return;
+  }
+
+  todos = todos.filter((todo) => !todo.completed);
   hiddenItemNotice = null;
   commit();
 };
@@ -458,6 +488,9 @@ filterButtons.forEach((button) => {
 showAllButton.addEventListener('click', () => {
   setFilter('all');
 });
+
+// 清除已完成按鈕
+clearCompletedButton.addEventListener('click', clearCompleted);
 
 // 深淺色切換按鈕
 themeToggle.addEventListener('click', toggleTheme);
